@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1f1a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230e1f1a'/><rect x='36' y='20' width='40' height='56' rx='5' fill='%2325463d'/><rect x='24' y='26' width='40' height='56' rx='5' fill='%23ff7a45'/><circle cx='44' cy='54' r='8' fill='%23ffd27a'/></svg>">
+<title>Card Vault</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1f1a;--panel:#163029;--line:#25463d;--ink:#f1ece0;--mut:#a3b5ad;--acc:#ff7a45;--gold:#ffd27a;--bad:#ff6b6b;--nav:64px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1a0d06}
+.btn.bad{color:var(--bad)}
+.btn:disabled{opacity:.45}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+select,input[type=search],input[type=text]{min-height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line);padding:0 12px;font-size:16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:22px;letter-spacing:.01em;flex:1}
+#tot{text-align:right;line-height:1.15}
+#tot b{display:block;color:var(--gold);font-size:20px}
+#tot small{color:var(--mut);font-size:13px}
+#menuBtn{width:44px;height:44px;border-radius:12px;font-size:22px;line-height:1}
+
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#0a1713;border-top:1px solid var(--line)}
+nav a{flex:1;display:grid;place-items:center;color:var(--mut);text-decoration:none;font-weight:700;font-size:15px}
+nav a.on{color:var(--acc)}
+main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<header>
+  <h1>Card Vault</h1>
+  <div id="tot"><b>$0.00</b><small>0 cards</small></div>
+  <button id="menuBtn" aria-label="Menu">⋮</button>
+</header>
+
+<style>
+#coll{display:grid;grid-template-columns:minmax(0,1fr)}
+.ctrl{position:sticky;top:65px;z-index:10;background:var(--bg);padding:10px 16px 8px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.row::-webkit-scrollbar{display:none}
+.row>*{flex:none}
+.chip{width:40px;height:40px;border-radius:50%;font-weight:800;border:2px solid var(--line);background:var(--panel)}
+.chip[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.chip.W{color:#f8f1c9}.chip.U{color:#7cc4ff}.chip.B{color:#c7b3d6}.chip.R{color:#ff8b6b}.chip.G{color:#7fd88b}.chip.C{color:#cfd6d3}.chip.M{color:var(--gold)}
+#selBar{display:flex;gap:8px;align-items:center;padding:8px 16px;background:#2a1a12;border-bottom:1px solid var(--acc)}
+#selBar span{flex:1;font-weight:700}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;padding:12px 16px 24px}
+.tile{position:relative;padding:0;border-radius:4.5%/3.3%;overflow:hidden;aspect-ratio:63/88;background:var(--panel);text-align:left}
+.tile img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;display:block}
+.tile>span:not(.nm){z-index:2}
+.tile .nm{position:absolute;inset:8px;font-size:13px;color:var(--mut)}
+.tile .qty,.tile .pr,.tile .fl{position:absolute;font-size:12px;font-weight:800;padding:2px 6px;border-radius:8px;background:rgba(0,0,0,.78)}
+.tile .qty{top:6px;left:6px}
+.tile .pr{bottom:6px;right:6px;color:var(--gold)}
+.tile .fl{bottom:6px;left:6px;color:#bfe8ff;text-transform:capitalize}
+.tile.on{outline:3px solid var(--acc);outline-offset:-3px}
+.tile .tick{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.5)}
+.tile.picked .tick{background:var(--acc);border-color:var(--acc)}
+.tile.picked .tick::after{content:"✓";display:grid;place-items:center;height:100%;color:#1a0d06;font-weight:900;font-size:15px}
+.empty{grid-column:1/-1;padding:48px 8px;text-align:center;color:var(--mut)}
+
+#detail{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+#detail .top{display:flex;justify-content:flex-end}
+#detail figure{margin:4px auto 14px;max-width:360px}
+#detail figure img{width:100%;border-radius:4.5%/3.3%;display:block}
+#detail h2{margin:0 0 2px;font-size:24px;line-height:1.15}
+.meta{color:var(--mut);font-size:15px;margin-bottom:12px}
+.prices{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 14px;border-radius:12px;background:var(--panel);margin-bottom:12px}
+.prices b{color:var(--gold);text-align:right}
+.prices .cur{color:var(--ink);font-weight:800}
+.step{display:flex;align-items:center;gap:10px;margin:12px 0}
+.step button:not(.btn){width:48px;height:48px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:24px;font-weight:700}
+.step output{min-width:40px;text-align:center;font-size:22px;font-weight:800}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts a{color:var(--acc);font-weight:700;min-height:44px;display:inline-flex;align-items:center;padding:0 6px}
+@media (min-width:720px){
+  #coll{grid-template-columns:minmax(0,1fr) 380px}
+  #detail{position:sticky;top:65px;inset:auto;height:calc(100dvh - 65px - var(--nav));border-left:1px solid var(--line);z-index:5}
+  #detail .close{display:none}
+  #grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+}
+</style>
+<main>
+<section id="collView">
+  <div id="coll">
+    <div>
+      <div class="ctrl">
+        <div class="row">
+          <input id="q" type="search" placeholder="Search your cards" style="flex:1 1 auto;min-width:160px">
+          <button class="btn" id="selBtn">Select</button>
+        </div>
+        <div class="row" id="chips"></div>
+        <div class="row">
+          <select id="fType" aria-label="Type"><option value="">All types</option><option>Creature</option><option>Instant</option><option>Sorcery</option><option>Artifact</option><option>Enchantment</option><option>Planeswalker</option><option>Land</option><option>Battle</option></select>
+          <select id="fRar" aria-label="Rarity"><option value="">All rarities</option><option value="mythic">Mythic</option><option value="rare">Rare</option><option value="uncommon">Uncommon</option><option value="common">Common</option><option value="special">Special</option></select>
+          <select id="fSet" aria-label="Set"><option value="">All sets</option></select>
+          <select id="fSort" aria-label="Sort"><option value="value">Sort: value</option><option value="total">Sort: value × qty</option><option value="name">Sort: name</option><option value="set">Sort: set</option><option value="added">Sort: newest</option><option value="qty">Sort: quantity</option></select>
+        </div>
+      </div>
+      <div id="selBar" hidden><span id="selCount">0 selected</span><button class="btn" id="selAll">All shown</button><button class="btn bad" id="selDel">Remove</button><button class="btn" id="selDone">Done</button></div>
+      <div id="grid"></div>
+    </div>
+    <aside id="detail" hidden></aside>
+  </div>
+</section>
+
+<style>
+#scanView{position:relative;height:calc(100dvh - 65px - var(--nav) - env(safe-area-inset-bottom));overflow:hidden;background:#000}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#guide{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);height:74%;max-width:86%;aspect-ratio:63/88;border-radius:4.5%/3.3%;box-shadow:0 0 0 200vmax rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.85)}
+#guide::before,#guide::after{content:"";position:absolute;left:4%;border:2px dashed rgba(255,122,69,.9);border-radius:6px}
+#guide::before{top:3%;height:7.5%;width:72%}
+#guide::after{bottom:2.5%;height:9%;width:47%}
+#status{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:92%;padding:6px 12px;border-radius:20px;background:rgba(0,0,0,.72);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scanbar{position:absolute;z-index:3;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:center;padding:10px 12px;background:linear-gradient(transparent,rgba(0,0,0,.85) 35%)}
+.scanbar input{flex:1 1 0;width:0;min-width:90px}
+.tog{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;white-space:nowrap}
+.tog input{width:22px;height:22px;accent-color:var(--acc)}
+#camStart{position:absolute;inset:0 0 64px;z-index:2;display:grid;place-content:center;gap:12px;text-align:center;padding:24px;background:var(--bg)}
+#camStart p{color:var(--mut);max-width:34ch;margin:0 auto}
+#sugg{position:absolute;z-index:4;left:12px;right:12px;bottom:66px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;max-height:50%;overflow-y:auto}
+#sugg button{display:block;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line)}
+
+#sheet{position:fixed;left:0;right:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom));z-index:35;max-height:78dvh;overflow-y:auto;background:var(--bg);border-top:2px solid var(--acc);border-radius:18px 18px 0 0;padding:14px 16px 16px}
+#sheet .hd{display:flex;gap:12px}
+#sheet .hd img{width:118px;border-radius:4.5%/3.3%;flex:none}
+#sheet h2{margin:0;font-size:20px;line-height:1.2}
+.prints{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scroll-snap-type:x mandatory}
+.prints button{flex:none;width:84px;scroll-snap-align:start;border-radius:8px;padding:4px;border:2px solid transparent;background:var(--panel);font-size:11px;line-height:1.25}
+.prints button img{width:100%;border-radius:4px;display:block;margin-bottom:3px}
+.prints button.on{border-color:var(--acc)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:40px;padding:0 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-weight:600;text-transform:capitalize}
+.seg button.on{background:var(--acc);color:#1a0d06;border-color:var(--acc)}
+.sh-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+@media (min-width:720px){#sheet{left:auto;right:16px;width:440px;bottom:calc(var(--nav) + 16px);border-radius:18px;border:2px solid var(--acc)}}
+</style>
+<section id="scanView" hidden>
+  <video id="video" playsinline muted></video>
+  <div id="guide"></div>
+  <div id="status">Line the card up inside the frame</div>
+  <div id="sugg" hidden></div>
+  <div class="scanbar">
+    <input id="manual" type="search" placeholder="Or type a card name" autocomplete="off">
+    <label class="tog"><input type="checkbox" id="quick">Quick add</label>
+    <button class="btn" id="torch" hidden>Light</button>
+  </div>
+  <div id="camStart">
+    <h2 style="margin:0">Scan cards</h2>
+    <p>Hold a card inside the frame. The app reads the name and set code at the bottom of the card. You don't need to take a photo.</p>
+    <button class="btn pri" id="camGo">Start camera</button>
+  </div>
+</section>
+</main>
+
+<div id="sheet" hidden></div>
+
+<style>
+#menu{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:grid;align-items:start;justify-items:end;padding:calc(64px + env(safe-area-inset-top)) 12px 12px}
+#menu .box{width:min(360px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:8px}
+#menu p{margin:0 0 4px;color:var(--mut);font-size:14px}
+#toast{min-width:min(340px,92vw);position:fixed;left:50%;transform:translateX(-50%);top:calc(74px + env(safe-area-inset-top));z-index:60;display:flex;gap:12px;align-items:center;max-width:92vw;padding:10px 10px 10px 16px;border-radius:14px;background:#f1ece0;color:#14110f;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+#toast span{flex:1}#toast button{flex:none;min-height:40px;padding:0 12px;border-radius:10px;background:#14110f;color:#f1ece0;font-weight:700}
+</style>
+<div id="menu" hidden>
+  <div class="box">
+    <p id="mInfo"></p>
+    <button class="btn" id="mRefresh">Refresh prices now</button>
+    <button class="btn" id="mExport">Export collection (CSV)</button>
+    <button class="btn" id="mImport">Import CSV</button>
+    <input type="file" id="mFile" accept=".csv,text/csv" hidden>
+    <p style="margin-top:6px">Your collection is saved in Chrome on this phone. Export a CSV now and then as a backup. Card data and prices come from Scryfall (TCGplayer market price, updated daily).</p>
+    <button class="btn" id="mClose">Close</button>
+  </div>
+</div>
+<div id="toast" hidden></div>
+
+<nav>
+  <a href="#collection" id="navColl" class="on">Collection</a>
+  <a href="#scan" id="navScan">Scan</a>
+</nav>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const money=n=>n==null||isNaN(n)?'—':'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const API='https://api.scryfall.com';
+
+/* ---------- storage (IndexedDB) ---------- */
+const dbp=new Promise((res,rej)=>{let q;try{q=indexedDB.open('cardvault',1)}catch(e){return rej(e)}
+  q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('items',{keyPath:'key'});d.createObjectStore('kv')};
+  q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+function rq(store,mode,fn){return dbp.then(d=>new Promise((res,rej)=>{const t=d.transaction(store,mode);const r=fn(t.objectStore(store));
+  t.oncomplete=()=>res(r&&typeof r==='object'&&'result' in r?r.result:undefined);t.onerror=t.onabort=()=>rej(t.error)}))}
+const idb={
+  all:()=>rq('items','readonly',s=>s.getAll()),
+  put:v=>rq('items','readwrite',s=>s.put(v)),
+  putMany:vs=>rq('items','readwrite',s=>{vs.forEach(v=>s.put(v))}),
+  del:k=>rq('items','readwrite',s=>s.delete(k)),
+  delMany:ks=>rq('items','readwrite',s=>{ks.forEach(k=>s.delete(k))}),
+  get:k=>rq('kv','readonly',s=>s.get(k)),
+  set:(k,v)=>rq('kv','readwrite',s=>s.put(v,k))
+};
+let persisted=false;
+function persistOnce(){if(persisted)return;persisted=true;try{navigator.storage?.persist?.()}catch(e){}}
+
+/* ---------- Scryfall ---------- */
+let lastReq=0;
+async function sf(path,opts={}){
+  const wait=lastReq+110-Date.now(); if(wait>0) await sleep(wait); lastReq=Date.now();
+  const r=await fetch(path.startsWith('http')?path:API+path,{...opts,headers:{Accept:'application/json',...(opts.headers||{})}});
+  if(r.status===404) return null;
+  if(!r.ok) throw new Error('Scryfall error '+r.status);
+  return r.json();
+}
+function slim(c){
+  const f=c.card_faces||[];const iu=c.image_uris||(f[0]&&f[0].image_uris)||{};const back=!c.image_uris&&f[1]&&f[1].image_uris;
+  return {id:c.id,name:c.name,set:c.set,setName:c.set_name,cn:c.collector_number,rarity:c.rarity,
+    colors:c.colors||(f[0]&&f[0].colors)||[],type:c.type_line||(f[0]&&f[0].type_line)||'',
+    img:iu.normal||'',imgL:iu.large||iu.normal||'',back:back?back.normal:'',
+    finishes:c.finishes&&c.finishes.length?c.finishes:['nonfoil'],prices:c.prices||{},
+    tcg:(c.purchase_uris&&c.purchase_uris.tcgplayer)||'',sfUrl:c.scryfall_uri||'',released:c.released_at||''};
+}
+const priceOf=(c,f)=>{const p=c.prices||{};const v=f==='foil'?p.usd_foil:f==='etched'?p.usd_etched:p.usd;return v==null?null:+v};
+const finishLabel=f=>f==='nonfoil'?'Regular':f[0].toUpperCase()+f.slice(1);
+const byNumCache=new Map();
+async function byNum(set,num){const k=set+'/'+num;if(byNumCache.has(k))return byNumCache.get(k);
+  let c=null;try{const r=await sf(`/cards/${encodeURIComponent(set)}/${encodeURIComponent(num)}`);c=r&&r.object==='card'?slim(r):null}catch(e){}
+  byNumCache.set(k,c);return c}
+const printsCache=new Map();
+async function printsOf(name){if(printsCache.has(name))return printsCache.get(name);
+  const q=`!"${name}" game:paper`;let url=`/cards/search?q=${encodeURIComponent(q)}&unique=prints&order=released&dir=desc`;const out=[];
+  for(let i=0;i<4&&url;i++){const r=await sf(url);if(!r)break;r.data.forEach(c=>out.push(slim(c)));url=r.has_more?r.next_page:null}
+  printsCache.set(name,out);return out}
+
+/* ---------- card names + fuzzy matching ---------- */
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
+let NAMES=null;
+async function loadNames(){
+  if(NAMES)return NAMES;
+  let c=null;try{c=await idb.get('names')}catch(e){}
+  if(!c||Date.now()-c.t>7*864e5){try{const r=await sf('/catalog/card-names');c={t:Date.now(),d:r.data};idb.set('names',c).catch(()=>{})}catch(e){if(!c)throw e}}
+  NAMES=[];for(const full of c.d)for(const part of full.split(' // '))NAMES.push({n:norm(part),full});
+  return NAMES}
+function lev(a,b,max){const m=a.length,n=b.length;if(Math.abs(m-n)>max)return max+1;
+  let p=new Array(n+1),c=new Array(n+1);for(let j=0;j<=n;j++)p[j]=j;
+  for(let i=1;i<=m;i++){c[0]=i;let best=i;const ca=a.charCodeAt(i-1);
+    for(let j=1;j<=n;j++){const v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(ca===b.charCodeAt(j-1)?0:1));c[j]=v;if(v<best)best=v}
+    if(best>max)return max+1;const t=p;p=c;c=t}
+  return p[n]}
+function matchName(text,k=3){
+  const t=norm(text);if(t.length<3||!NAMES)return[];
+  const max=Math.max(1,Math.floor(t.length*.3));const best=new Map();
+  for(const e of NAMES){
+    let d=lev(t,e.n,max),s=d<=max?1-d/Math.max(t.length,e.n.length):0;
+    if(e.n.length>t.length+2){const d2=lev(t,e.n.slice(0,t.length),max);if(d2<=max)s=Math.max(s,(1-d2/t.length)*.93)}
+    if(s>0&&(!best.has(e.full)||best.get(e.full)<s))best.set(e.full,s)}
+  return [...best].map(([full,score])=>({full,score})).sort((a,b)=>b.score-a.score).slice(0,k)}
+function parseBottom(txt){
+  const T=txt.toUpperCase().replace(/\|/g,'I');let num=null,set=null,m;
+  if(m=T.match(/(\d{1,4})\s*\/\s*\d{1,4}/))num=m[1];
+  else if(m=T.match(/(?:^|\s)([A-Z]?\d{1,4}[A-Z]?)\s+[CURMLSTP]\b/))num=m[1];
+  if(m=T.match(/\b([A-Z0-9]{3,5})\s*[•·*.\-]?\s*(EN|ES|FR|DE|IT|PT|JA|JP|KO|RU|ZHS|ZHT|PH)\b/))set=m[1];
+  if(num)num=num.replace(/^0+(?=\d)/,'').toLowerCase();
+  return {set:set?set.toLowerCase():null,num}}
+window.__cv={matchName,parseBottom,norm,lev,loadNames};
+
+/* ---------- collection state ---------- */
+let items=[];const F={q:'',colors:new Set(),type:'',rarity:'',set:'',sort:'value'};
+let sel=null,picking=false;const picked=new Set();
+const grid=$('#grid'),detail=$('#detail');
+
+function matches(it){const c=it.card;
+  if(F.q&&!norm(c.name+' '+c.type+' '+c.setName).includes(norm(F.q)))return false;
+  if(F.type&&!c.type.includes(F.type))return false;
+  if(F.rarity&&c.rarity!==F.rarity&&!(F.rarity==='special'&&!['common','uncommon','rare','mythic'].includes(c.rarity)))return false;
+  if(F.set&&c.set!==F.set)return false;
+  if(F.colors.size){const cs=c.colors;let ok=false;
+    if(F.colors.has('M')&&cs.length>1)ok=true;if(F.colors.has('C')&&!cs.length)ok=true;
+    for(const x of cs)if(F.colors.has(x))ok=true;if(!ok)return false}
+  return true}
+const sorters={
+  value:(a,b)=>(priceOf(b.card,b.finish)??-1)-(priceOf(a.card,a.finish)??-1),
+  total:(a,b)=>(priceOf(b.card,b.finish)??0)*b.qty-(priceOf(a.card,a.finish)??0)*a.qty,
+  name:(a,b)=>a.card.name.localeCompare(b.card.name),
+  set:(a,b)=>a.card.setName.localeCompare(b.card.setName)||(parseInt(a.card.cn)||0)-(parseInt(b.card.cn)||0),
+  added:(a,b)=>b.added-a.added,
+  qty:(a,b)=>b.qty-a.qty};
+let shown=[];
+function view(){
+  shown=items.filter(matches).sort(sorters[F.sort]);
+  grid.innerHTML=shown.map(it=>{const c=it.card,p=priceOf(c,it.finish);
+    return `<button class="tile${it.key===sel&&!picking?' on':''}${picked.has(it.key)?' picked':''}" data-k="${esc(it.key)}" aria-label="${esc(c.name)}">`+
+      `<span class="nm">${esc(c.name)}</span>${c.img?`<img loading="lazy" alt="" src="${esc(c.img)}">`:''}`+
+      `<span class="qty">${it.qty}×</span><span class="pr">${money(p)}</span>`+
+      (it.finish!=='nonfoil'?`<span class="fl">${esc(it.finish)}</span>`:'')+(picking?'<span class="tick"></span>':'')+`</button>`}).join('')
+    ||`<div class="empty">${items.length?'No cards match these filters.':'No cards yet. Tap Scan to add your first card.'}</div>`;
+  let total=0,count=0;for(const it of items){count+=it.qty;total+=(priceOf(it.card,it.finish)||0)*it.qty}
+  $('#tot').innerHTML=`<b>${money(total)}</b><small>${count.toLocaleString()} card${count===1?'':'s'} · ${items.length.toLocaleString()} unique</small>`;
+  const sets=new Map();items.forEach(it=>sets.set(it.card.set,it.card.setName));
+  $('#fSet').innerHTML='<option value="">All sets</option>'+[...sets].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,v])=>`<option value="${esc(k)}"${k===F.set?' selected':''}>${esc(v)}</option>`).join('');
+  $('#selCount').textContent=`${picked.size} selected`;
+  if(sel&&!items.find(i=>i.key===sel)){sel=null;detail.hidden=true}
+  if(sel)showDetail(sel,true);
+}
+function showDetail(key,quiet){
+  const it=items.find(i=>i.key===key);if(!it){detail.hidden=true;return}
+  sel=key;const c=it.card;const p=c.prices||{};
+  const rows=[['nonfoil','Regular',p.usd],['foil','Foil',p.usd_foil],['etched','Etched',p.usd_etched]].filter(r=>r[2]!=null||c.finishes.includes(r[0]));
+  detail.innerHTML=`<div class="top"><button class="btn close" id="dClose">Close</button></div>
+    <figure><img id="dImg" alt="${esc(c.name)}" src="${esc(c.imgL||c.img)}" data-f="${esc(c.imgL||c.img)}" data-b="${esc(c.back)}"></figure>
+    ${c.back?'<p class="meta" style="text-align:center;margin-top:-8px">Tap the image to flip</p>':''}
+    <h2>${esc(c.name)}</h2>
+    <div class="meta">${esc(c.setName)} · #${esc(c.cn)} · ${esc(c.rarity)}<br>${esc(c.type)}<br>${esc(finishLabel(it.finish))} · ${esc(it.cond)}</div>
+    <div class="prices">${rows.map(r=>`<span${r[0]===it.finish?' class="cur"':''}>${r[1]}${r[0]===it.finish?' (yours)':''}</span><b>${money(r[2]==null?null:+r[2])}</b>`).join('')}
+      <span class="cur">Your ${it.qty} cop${it.qty===1?'y':'ies'}</span><b>${money((priceOf(c,it.finish)||0)*it.qty)}</b></div>
+    <div class="step"><button id="dMinus" aria-label="One fewer">−</button><output>${it.qty}</output><button id="dPlus" aria-label="One more">+</button>
+      <button class="btn bad" id="dDel" style="margin-left:auto">Remove</button></div>
+    <div class="acts">${c.tcg?`<a href="${esc(c.tcg)}" target="_blank" rel="noopener">TCGplayer</a>`:''}${c.sfUrl?`<a href="${esc(c.sfUrl)}" target="_blank" rel="noopener">Scryfall</a>`:''}</div>`;
+  detail.hidden=false;
+  if(!quiet){grid.querySelectorAll('.tile.on').forEach(t=>t.classList.remove('on'));grid.querySelector(`[data-k="${CSS.escape(key)}"]`)?.classList.add('on');detail.scrollTop=0}
+}
+detail.addEventListener('click',async e=>{
+  const it=items.find(i=>i.key===sel);if(!it)return;const id=e.target.id;
+  if(id==='dClose'){detail.hidden=true;sel=null;view()}
+  else if(id==='dImg'&&e.target.dataset.b){const im=e.target;im.src=im.src===im.dataset.b?im.dataset.f:im.dataset.b}
+  else if(id==='dPlus'){it.qty++;await idb.put(it);view()}
+  else if(id==='dMinus'){if(it.qty>1){it.qty--;await idb.put(it);view()}else removeItems([it.key])}
+  else if(id==='dDel')removeItems([it.key]);
+});
+async function removeItems(keys){
+  const gone=items.filter(i=>keys.includes(i.key));if(!gone.length)return;
+  items=items.filter(i=>!keys.includes(i.key));await idb.delMany(keys);
+  if(keys.includes(sel)){sel=null;detail.hidden=true}
+  keys.forEach(k=>picked.delete(k));view();
+  const n=gone.reduce((s,i)=>s+i.qty,0);
+  toast(gone.length===1?`Removed ${gone[0].card.name}`:`Removed ${gone.length} cards (${n} copies)`,async()=>{items.push(...gone);await idb.putMany(gone);view()});
+}
+grid.addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;const k=t.dataset.k;
+  if(picking){picked.has(k)?picked.delete(k):picked.add(k);t.classList.toggle('picked');$('#selCount').textContent=`${picked.size} selected`}
+  else showDetail(k)});
+function setPicking(on){picking=on;picked.clear();$('#selBar').hidden=!on;$('#selBtn').hidden=on;if(on){sel=null;detail.hidden=true}view()}
+$('#selBtn').onclick=()=>setPicking(true);
+$('#selDone').onclick=()=>setPicking(false);
+$('#selAll').onclick=()=>{shown.forEach(i=>picked.add(i.key));view()};
+$('#selDel').onclick=async()=>{if(!picked.size)return;await removeItems([...picked]);setPicking(false)};
+
+$('#chips').innerHTML=['W','U','B','R','G','C','M'].map(c=>`<button class="chip ${c}" data-c="${c}" aria-pressed="false" title="${({W:'White',U:'Blue',B:'Black',R:'Red',G:'Green',C:'Colorless',M:'Multicolor'})[c]}">${c}</button>`).join('');
+$('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const c=b.dataset.c;F.colors.has(c)?F.colors.delete(c):F.colors.add(c);b.setAttribute('aria-pressed',F.colors.has(c));view()};
+$('#q').oninput=e=>{F.q=e.target.value;view()};
+$('#fType').onchange=e=>{F.type=e.target.value;view()};
+$('#fRar').onchange=e=>{F.rarity=e.target.value;view()};
+$('#fSet').onchange=e=>{F.set=e.target.value;view()};
+$('#fSort').onchange=e=>{F.sort=e.target.value;view()};
+
+async function addCard(card,finish,cond,qty){
+  const key=`${card.id}|${finish}|${cond}`;let it=items.find(i=>i.key===key);
+  if(it){it.qty+=qty;it.card=card}else{it={key,card,finish,cond,qty,added:Date.now()};items.push(it)}
+  await idb.put(it);persistOnce();view();
+  return async()=>{it.qty-=qty;if(it.qty<=0){items=items.filter(i=>i!==it);await idb.del(key)}else await idb.put(it);view()}}
+
+/* ---------- toast ---------- */
+function toast(msg,undo){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button>Undo</button>':''}`;t.hidden=false;
+  if(undo)t.querySelector('button').onclick=()=>{t.hidden=true;undo()};clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,5000)}
+
+/* ---------- prices ---------- */
+let refreshing=false;
+async function refreshPrices(force){
+  if(refreshing||!items.length)return;let last=0;try{last=await idb.get('pricesAt')||0}catch(e){}
+  if(!force&&Date.now()-last<20*3600e3)return;refreshing=true;
+  try{const ids=[...new Set(items.map(i=>i.card.id))],fresh=new Map();
+    for(let i=0;i<ids.length;i+=75){if(force)$('#mInfo').textContent=`Updating prices… ${Math.min(i+75,ids.length)} of ${ids.length}`;
+      const r=await sf('/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:ids.slice(i,i+75).map(id=>({id}))})});
+      (r&&r.data||[]).forEach(c=>fresh.set(c.id,slim(c)))}
+    items.forEach(it=>{const c=fresh.get(it.card.id);if(c)it.card=c});await idb.putMany(items);await idb.set('pricesAt',Date.now());view();
+    if(force)toast('Prices updated')}
+  catch(e){if(force)toast('Could not reach Scryfall. Check your connection.')}
+  finally{refreshing=false;menuInfo()}}
+
+/* ---------- menu, CSV ---------- */
+async function menuInfo(){let last=0;try{last=await idb.get('pricesAt')||0}catch(e){}
+  $('#mInfo').textContent=`${items.length} unique cards saved. Prices ${last?'updated '+new Date(last).toLocaleString():'not refreshed yet'}.`}
+$('#menuBtn').onclick=()=>{menuInfo();$('#menu').hidden=false};
+$('#mClose').onclick=()=>$('#menu').hidden=true;
+$('#menu').onclick=e=>{if(e.target.id==='menu')$('#menu').hidden=true};
+$('#mRefresh').onclick=()=>refreshPrices(true);
+const cell=v=>{v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+$('#mExport').onclick=()=>{
+  const head=['Name','Set','Set code','Collector number','Finish','Condition','Quantity','Unit price (USD)','Total (USD)','Rarity','Type','Scryfall ID','Added'];
+  const rows=items.slice().sort(sorters.name).map(it=>{const p=priceOf(it.card,it.finish);return [it.card.name,it.card.setName,it.card.set,it.card.cn,it.finish,it.cond,it.qty,p??'',p==null?'':(p*it.qty).toFixed(2),it.card.rarity,it.card.type,it.card.id,new Date(it.added).toISOString()]});
+  const csv=[head,...rows].map(r=>r.map(cell).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download=`card-vault-${today()}.csv`;document.body.append(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+function parseCSV(t){const rows=[];let r=[],f='',q=false;t=t.replace(/^\ufeff/,'');
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===','){r.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);rows.push(r);r=[];f=''}else f+=c}
+  if(f||r.length){r.push(f);rows.push(r)}return rows.filter(x=>x.some(v=>v.trim()))}
+$('#mImport').onclick=()=>$('#mFile').click();
+$('#mFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
+  try{const rows=parseCSV(await file.text());const h=rows.shift().map(x=>x.trim().toLowerCase());
+    const col=(...names)=>names.map(n=>h.indexOf(n)).find(i=>i>=0)??-1;
+    const cId=col('scryfall id','scryfall_id'),cN=col('name','card name'),cS=col('set code','set_code','edition code'),cNum=col('collector number','collector_number','card number'),
+      cF=col('finish','foil'),cC=col('condition'),cQ=col('quantity','qty','count');
+    const wants=rows.map(r=>{const fin=String(r[cF]??'').toLowerCase();
+      return {ident:r[cId]?{id:r[cId].trim()}:r[cS]&&r[cNum]?{set:r[cS].trim().toLowerCase(),collector_number:r[cNum].trim()}:r[cN]?{name:r[cN].trim()}:null,
+        finish:fin.includes('etch')?'etched':(fin==='foil'||fin==='true'||fin==='yes')?'foil':'nonfoil',
+        cond:(r[cC]||'NM').trim()||'NM',qty:Math.max(1,parseInt(r[cQ])||1)}}).filter(w=>w.ident);
+    let added=0,missed=0;
+    for(let i=0;i<wants.length;i+=75){const chunk=wants.slice(i,i+75);$('#mInfo').textContent=`Importing… ${Math.min(i+75,wants.length)} of ${wants.length}`;
+      const r=await sf('/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:chunk.map(w=>w.ident)})});
+      const found=(r&&r.data||[]).map(slim);missed+=(r&&r.not_found||[]).length;
+      for(const w of chunk){const c=found.find(c=>w.ident.id?c.id===w.ident.id:w.ident.set?c.set===w.ident.set&&c.cn===w.ident.collector_number:norm(c.name)===norm(w.ident.name)||norm(c.name.split(' // ')[0])===norm(w.ident.name));
+        if(c){const fin=c.finishes.includes(w.finish)?w.finish:c.finishes[0];await addCard(c,fin,w.cond,w.qty);added+=w.qty}}}
+    toast(`Imported ${added} cards${missed?`, ${missed} not found`:''}`)}
+  catch(err){toast('That file could not be imported.')}
+  menuInfo()};
+
+/* ---------- scanning ---------- */
+const video=$('#video'),guide=$('#guide'),statusEl=$('#status');
+let stream=null,run=0,locked=false,streak={name:'',n:0},cool={name:'',t:0},ocr=null,torchOn=false;
+const say=t=>statusEl.textContent=t;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.append(s)})}
+async function getOCR(){if(ocr)return ocr;say('Loading the card reader…');
+  if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  ocr=await Tesseract.createWorker('eng');return ocr}
+async function startCam(){
+  $('#camStart').hidden=true;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})}
+  catch(e){$('#camStart').hidden=false;$('#camStart p').textContent='Camera access was blocked. Allow the camera for this site in Chrome (tap the icon left of the address), then try again.';return}
+  video.srcObject=stream;await video.play().catch(()=>{});
+  const tr=stream.getVideoTracks()[0];const caps=tr.getCapabilities?tr.getCapabilities():{};$('#torch').hidden=!caps.torch;
+  const me=++run;
+  try{await Promise.all([getOCR(),loadNames()])}catch(e){say('Could not load card data. Check your connection.');return}
+  say('Line the card up inside the frame');
+  while(me===run){
+    if(locked||document.hidden||!video.videoWidth){await sleep(250);continue}
+    try{await scanOnce()}catch(e){console.warn(e)}
+    await sleep(100)}}
+function stopCam(){run++;stream?.getTracks().forEach(t=>t.stop());stream=null;torchOn=false;$('#camStart').hidden=false}
+$('#camGo').onclick=startCam;
+$('#torch').onclick=async()=>{const tr=stream?.getVideoTracks()[0];if(!tr)return;torchOn=!torchOn;try{await tr.applyConstraints({advanced:[{torch:torchOn}]})}catch(e){}};
+function guideRect(){const vr=video.getBoundingClientRect(),gr=guide.getBoundingClientRect(),vw=video.videoWidth,vh=video.videoHeight;
+  const s=Math.max(vr.width/vw,vr.height/vh),ox=(vr.width-vw*s)/2,oy=(vr.height-vh*s)/2;
+  return {x:(gr.left-vr.left-ox)/s,y:(gr.top-vr.top-oy)/s,w:gr.width/s,h:gr.height/s}}
+function crop(r,x0,y0,x1,y1){
+  const sx=r.x+r.w*x0,sy=r.y+r.h*y0,sw=r.w*(x1-x0),sh=r.h*(y1-y0);const sc=Math.min(3,1400/sw);
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*sc));c.height=Math.max(1,Math.round(sh*sc));
+  const g=c.getContext('2d',{willReadFrequently:true});g.filter='grayscale(1) contrast(1.5)';g.drawImage(video,sx,sy,sw,sh,0,0,c.width,c.height);
+  const d=g.getImageData(0,0,c.width,c.height),px=d.data;let sum=0,n=0;for(let i=0;i<px.length;i+=32){sum+=px[i];n++}
+  if(sum/n<115){for(let i=0;i<px.length;i+=4)px[i]=px[i+1]=px[i+2]=255-px[i];g.putImageData(d,0,0)}
+  return c}
+async function scanOnce(){
+  const r=guideRect();
+  await ocr.setParameters({tessedit_pageseg_mode:'7'});
+  const a=(await ocr.recognize(crop(r,.05,.035,.76,.105))).data.text.trim();
+  await ocr.setParameters({tessedit_pageseg_mode:'6'});
+  const b=(await ocr.recognize(crop(r,.035,.885,.52,.975))).data.text.trim();
+  const cands=matchName(a),pb=parseBottom(b);
+  let printing=null,name=null,conf=0;
+  if(pb.set&&pb.num)printing=await byNum(pb.set,pb.num);
+  if(printing&&(!cands.length||cands.some(c=>c.full===printing.name&&c.score>.5))){name=printing.name;conf=cands.length?1:.8}
+  else if(cands[0]&&cands[0].score>=.72){name=cands[0].full;conf=cands[0].score;printing=printing&&printing.name===name?printing:null}
+  if(!name){streak={name:'',n:0};say(a?`Reading… "${a.slice(0,40)}"`:'Line the card up inside the frame');return}
+  if(cool.name===name&&Date.now()-cool.t<3500){say(`Added ${name}. Next card`);return}
+  streak=streak.name===name?{name,n:streak.n+1}:{name,n:1};
+  say(`Found ${name}…`);
+  if(streak.n>=(conf>=.9?1:2)){locked=true;streak={name:'',n:0};try{navigator.vibrate?.(40)}catch(e){};await found(name,printing,conf)}}
+
+/* ---------- confirm sheet ---------- */
+const sheet=$('#sheet');let S=null;
+async function found(name,printing,conf){
+  let prints=[];try{prints=await printsOf(name)}catch(e){}
+  if(!prints.length&&printing)prints=[printing];
+  if(!prints.length){toast(`Couldn't load printings for ${name}`);locked=false;return}
+  const cur=printing&&prints.find(p=>p.id===printing.id)||printing||prints[0];
+  const finish=cur.finishes.includes('nonfoil')?'nonfoil':cur.finishes[0];
+  if($('#quick').checked&&printing&&conf>=.8){
+    const undo=await addCard(cur,finish,'NM',1);cool={name,t:Date.now()};
+    toast(`Added ${name} (${cur.set.toUpperCase()} #${cur.cn}) · ${money(priceOf(cur,finish))}`,undo);locked=false;return}
+  S={name,prints,cur,finish,cond:'NM',qty:1};renderSheet();}
+function renderSheet(){
+  const {cur,prints}=S;const fins=cur.finishes;if(!fins.includes(S.finish))S.finish=fins[0];
+  sheet.innerHTML=`<div class="hd"><img alt="${esc(cur.name)}" src="${esc(cur.img)}"><div>
+      <h2>${esc(cur.name)}</h2><div class="meta">${esc(cur.setName)} · #${esc(cur.cn)}<br>${esc(cur.rarity)}</div>
+      <div style="font-size:24px;font-weight:800;color:var(--gold)">${money(priceOf(cur,S.finish))}</div></div></div>
+    ${prints.length>1?`<div class="meta" style="margin:10px 0 0">Printing: pick the one that matches your card (${prints.length})</div>
+    <div class="prints">${prints.map(p=>`<button data-id="${esc(p.id)}" class="${p.id===cur.id?'on':''}"><img loading="lazy" alt="" src="${esc(p.img)}">${esc(p.set.toUpperCase())} #${esc(p.cn)}<br>${money(priceOf(p,'nonfoil')??priceOf(p,p.finishes[0]))}</button>`).join('')}</div>`:''}
+    <div class="sh-row"><div class="seg" id="sFin">${fins.map(f=>`<button data-f="${f}" class="${f===S.finish?'on':''}">${finishLabel(f)}</button>`).join('')}</div>
+      <select id="sCond" aria-label="Condition">${['NM','LP','MP','HP','DMG'].map(c=>`<option${c===S.cond?' selected':''}>${c}</option>`).join('')}</select></div>
+    <div class="step"><button id="sMinus" aria-label="One fewer">−</button><output>${S.qty}</output><button id="sPlus" aria-label="One more">+</button></div>
+    <div class="sh-row"><button class="btn pri" id="sAdd" style="flex:1">Add ${S.qty} · ${money((priceOf(cur,S.finish)||0)*S.qty)}</button><button class="btn" id="sSkip">Not this card</button></div>`;
+  sheet.hidden=false;
+  sheet.querySelector('.prints button.on')?.scrollIntoView({inline:'center',block:'nearest'});}
+sheet.addEventListener('click',async e=>{if(!S)return;const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.id){S.cur=S.prints.find(p=>p.id===b.dataset.id)||S.cur;renderSheet()}
+  else if(b.dataset.f){S.finish=b.dataset.f;renderSheet()}
+  else if(b.id==='sPlus'){S.qty++;renderSheet()}
+  else if(b.id==='sMinus'){S.qty=Math.max(1,S.qty-1);renderSheet()}
+  else if(b.id==='sAdd'){const {cur,finish,cond,qty,name}=S;const undo=await addCard(cur,finish,cond,qty);
+    toast(`Added ${qty}× ${cur.name}`,undo);cool={name,t:Date.now()};closeSheet()}
+  else if(b.id==='sSkip'){cool={name:S.name,t:Date.now()};closeSheet()}});
+sheet.addEventListener('change',e=>{if(e.target.id==='sCond')S.cond=e.target.value});
+function closeSheet(){sheet.hidden=true;S=null;locked=false;say('Line the card up inside the frame')}
+
+/* manual search */
+const manual=$('#manual'),sugg=$('#sugg');
+manual.addEventListener('focus',()=>loadNames().catch(()=>{}));
+manual.addEventListener('input',()=>{const q=norm(manual.value);if(q.length<2||!NAMES){sugg.hidden=true;return}
+  const seen=new Set(),out=[];for(const e of NAMES){if(e.n.startsWith(q)&&!seen.has(e.full)){seen.add(e.full);out.push(e.full);if(out.length>=8)break}}
+  if(out.length<8)for(const e of NAMES){if(e.n.includes(q)&&!seen.has(e.full)){seen.add(e.full);out.push(e.full);if(out.length>=8)break}}
+  sugg.innerHTML=out.map(n=>`<button data-n="${esc(n)}">${esc(n)}</button>`).join('');sugg.hidden=!out.length});
+sugg.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;sugg.hidden=true;manual.value='';manual.blur();locked=true;await found(b.dataset.n,null,0)});
+
+/* ---------- routing ---------- */
+function route(){const scan=location.hash==='#scan';
+  $('#collView').hidden=scan;$('#scanView').hidden=!scan;$('#navColl').classList.toggle('on',!scan);$('#navScan').classList.toggle('on',scan);
+  if(!scan){if(stream)stopCam();if(S)closeSheet()}}
+addEventListener('hashchange',route);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)stopCam()});
+
+/* ---------- boot ---------- */
+(async()=>{try{items=await idb.all()}catch(e){toast('Storage is unavailable in this browser mode.')}
+  view();route();refreshPrices(false)})();
+}
+</script>
+</body>
+</html>
