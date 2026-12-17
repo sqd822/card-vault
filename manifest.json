@@ -1,0 +1,18 @@
+{
+ "name": "Card Vault",
+ "short_name": "Card Vault",
+ "description": "Scan, value and sort your Magic: The Gathering cards.",
+ "start_url": "./#collection",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0e1f1a",
+ "theme_color": "#0e1f1a",
+ "icons": [
+  {
+   "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230e1f1a'/><rect x='36' y='20' width='40' height='56' rx='5' fill='%2325463d'/><rect x='24' y='26' width='40' height='56' rx='5' fill='%23ff7a45'/><circle cx='44' cy='54' r='8' fill='%23ffd27a'/></svg>",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ]
+}
