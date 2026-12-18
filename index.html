@@ -252,7 +252,7 @@ async function loadNames(){
   if(NAMES)return NAMES;
   let c=null;try{c=await idb.get('names')}catch(e){}
   if(!c||Date.now()-c.t>7*864e5){try{const r=await sf('/catalog/card-names');c={t:Date.now(),d:r.data};idb.set('names',c).catch(()=>{})}catch(e){if(!c)throw e}}
-  NAMES=[];for(const full of c.d)for(const part of full.split(' // '))NAMES.push({n:norm(part),full});
+  NAMES=[];for(const full of c.d)full.split(' // ').forEach((part,i)=>NAMES.push({n:norm(part),full,b:i>0}));
   return NAMES}
 function lev(a,b,max){const m=a.length,n=b.length;if(Math.abs(m-n)>max)return max+1;
   let p=new Array(n+1),c=new Array(n+1);for(let j=0;j<=n;j++)p[j]=j;
@@ -266,7 +266,7 @@ function matchName(text,k=3){const T=norm(text),w=T.split(' ');while(w.length>1&
   for(const e of NAMES){
     let d=lev(t,e.n,max),s=d<=max?1-d/Math.max(t.length,e.n.length):0;
     if(t.length>=9&&e.n.length>t.length+2){const d2=lev(t,e.n.slice(0,t.length),max);if(d2<=max)s=Math.max(s,(1-d2/t.length)*.9)}
-    if(e.n.length<=5&&s<1)s=0;
+    if(e.n.length<=5&&s<1)s=0;if(e.b)s*=.94;
     if(s>0&&(!best.has(e.full)||best.get(e.full)<s))best.set(e.full,s)}
   return [...best].map(([full,score])=>({full,score})).sort((a,b)=>b.score-a.score).slice(0,k)}
 function parseBottom(txt){
