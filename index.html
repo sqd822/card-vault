@@ -7,13 +7,19 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230e1f1a'/><rect x='36' y='20' width='40' height='56' rx='5' fill='%2325463d'/><rect x='24' y='26' width='40' height='56' rx='5' fill='%23ff7a45'/><circle cx='44' cy='54' r='8' fill='%23ffd27a'/></svg>">
 <title>Card Vault</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Card Vault">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAADPElEQVR4Xu3csW7TYBiFYRcxMJURqUsHJBi6wr0g9fqQuBdYGYrUC+jYjREJq1WAuvSktvL9X55nRTEJPn5jqqQnp+dnEzzkhX8WlhgHxkFOOVAOcsqBcpBTDpSDnHKgHOSUA+UgpxwoBznlQDnIKQfKQU45UA5yyoFykFMOlIOccqAc5JQD5SCnHCgHOeVAOcgpB8pB7mX+kDG8ef92jCd65+bqutoTPun3C+OGm8WuUhNpNY6hZ1FwIn1uSNssY5qqvJY+42B1TcbRKRuzCq+oyTjYQodxVLjItnDw19VhHGzEOFhkHCwq+uPz28uLsU7au28/x3rCT1FuHMPNYvbjw6tp6jaRQuMYdBa7mk2kyj1Hg2XcmyfSQJVxUFCJcXTKxu4tyOhKjIOaDj+OftloE4/Dj4OyjINFxoFxkFMOlIOccqAc5JQD5SCnHCgHOeVAOcgpB8pBTjlQDnLKgXKQUw6Ug5xyoBzklAPlIKccLCr0y1u28unjw0f+8nWrv7GL1uNYmsVs/lMTObpyPD6LXSZyXDekT1/GvT0ecgTa3ZDufZr3fmBfvcbxzBP8zIe302gcq5zaVQ7SRZdxrHhSVzzU4LqMgw20GMfq1/rqBxxTi3GwjfHHsdFVvtFhhzL+ONiMcbDIODAOcsqBcpBTDhqXY6OPcm102KEoB43LscXnQGXjN+WgdznWjYds3GlUjlVO6ioH6aLROJ7fD8v4U69xPGcflvGPduPYbx+W8ZCmX4ecT/ZTPrBjFsuajmP2+ETM4n9aj2N3IuQ63nOwEuNgkXFgHOSUA+UgpxwoBznlQDnIKQfKQU45UA5yyoFykFMOlIOcctR1c3V92CdnHHhbGc3Bs+Fb9jzG20pFFbIxTcfwvZWhFJnF7Ai+1DSIUrMwjs0VPN8R9xz4ryw55aBwOV5//t7y/DR4XcpB4XJMU4eL7C8NsuHH5zymyttKj0tt1ua1nJyen5W6fG4vL0o9n0ibWczKjWM23ESazaL0OKigyj0HBRkHi4wD4yCnHCgHOeVAOcgpB8pBTjlQDnLKgXKQUw6Ug5xyoBzklAPlIKccKAc55UA5yCkHykFOOVAOcsqBcpD7BU7jbMYkJU6pAAAAAElFTkSuQmCC">
 <style>
 :root{color-scheme:dark;--bg:#0e1f1a;--panel:#163029;--line:#25463d;--ink:#f1ece0;--mut:#a3b5ad;--acc:#ff7a45;--gold:#ffd27a;--bad:#ff6b6b;--nav:64px}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{min-height:100dvh;padding-top:var(--hh,65px)}
+body{min-height:100vh;min-height:100dvh;padding-top:var(--hh,65px)}
+@media (max-width:360px){header h1{font-size:19px!important;white-space:nowrap}#tot .uq{display:none}#tot b{font-size:17px!important}#tot small{font-size:12px!important}}
 #ver{font-size:12px;font-weight:600;color:var(--mut);margin-left:6px;letter-spacing:0;white-space:nowrap}
-body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 .btn{min-height:44px;padding:0 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:600}
@@ -21,11 +27,12 @@ button{cursor:pointer;border:0;background:none}
 .btn.bad{color:var(--bad)}
 .btn:disabled{opacity:.45}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+select{-webkit-appearance:none;appearance:none;padding-right:34px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a3b5ad' stroke-width='2'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important}
 select,input[type=search],input[type=text]{min-height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line);padding:0 12px;font-size:16px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-header{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+header{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--line)}
 header h1{margin:0;font-size:22px;letter-spacing:.01em;flex:1}
 #tot{text-align:right;line-height:1.15}
 #tot b{display:block;color:var(--gold);font-size:20px}
@@ -47,7 +54,7 @@ main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
 
 <style>
 #coll{display:grid;grid-template-columns:minmax(0,1fr)}
-.ctrl{position:sticky;top:var(--hh,65px);z-index:10;background:var(--bg);padding:10px 16px 8px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+.ctrl{position:sticky;top:var(--hh,65px);z-index:10;background:var(--bg);padding:10px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));display:grid;gap:8px;border-bottom:1px solid var(--line)}
 .row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .row::-webkit-scrollbar{display:none}
 .row>*{flex:none}
@@ -57,7 +64,7 @@ main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
 .chip.W{color:#f8f1c9}.chip.U{color:#7cc4ff}.chip.B{color:#c7b3d6}.chip.R{color:#ff8b6b}.chip.G{color:#7fd88b}.chip.C{color:#cfd6d3}.chip.M{color:var(--gold)}
 #selBar{display:flex;gap:8px;align-items:center;padding:8px 16px;background:#2a1a12;border-bottom:1px solid var(--acc)}
 #selBar span{flex:1;font-weight:700}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;padding:12px 16px 24px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;padding:12px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}
 .tile{position:relative;padding:0;border-radius:4.5%/3.3%;overflow:hidden;aspect-ratio:63/88;background:var(--panel);text-align:left}
 .tile img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;display:block}
 .tile>span:not(.nm){z-index:2}
@@ -89,7 +96,7 @@ main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
 @media (min-width:720px){
   #coll:has(#detail:not([hidden])){grid-template-columns:minmax(0,1fr) 380px}
   .ctrl .row{flex-wrap:wrap;overflow:visible}
-  #detail{position:sticky;top:var(--hh,65px);inset:auto;height:calc(100dvh - var(--hh,65px) - var(--nav));border-left:1px solid var(--line);z-index:5}
+  #detail{position:sticky;top:var(--hh,65px);inset:auto;height:calc(100vh - var(--hh,65px) - var(--nav));height:calc(100dvh - var(--hh,65px) - var(--nav));border-left:1px solid var(--line);z-index:5}
   
   #grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 }
@@ -119,7 +126,7 @@ main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
 </section>
 
 <style>
-#scanView{position:relative;height:calc(100dvh - var(--hh,65px) - var(--nav) - env(safe-area-inset-bottom));overflow:hidden;background:#000}
+#scanView{position:relative;height:calc(100vh - var(--hh,65px) - var(--nav) - env(safe-area-inset-bottom));height:calc(100dvh - var(--hh,65px) - var(--nav) - env(safe-area-inset-bottom));overflow:hidden;background:#000}
 #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #guide{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);height:74%;max-width:86%;aspect-ratio:63/88;border-radius:4.5%/3.3%;box-shadow:0 0 0 200vmax rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.85)}
 #guide::before,#guide::after{content:"";position:absolute;left:4%;border:2px dashed rgba(255,122,69,.9);border-radius:6px}
@@ -135,7 +142,7 @@ main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
 #sugg{position:absolute;z-index:4;left:12px;right:12px;bottom:66px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;max-height:50%;overflow-y:auto}
 #sugg button{display:block;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line)}
 
-#sheet{position:fixed;left:0;right:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom));z-index:35;max-height:78dvh;overflow-y:auto;background:var(--bg);border-top:2px solid var(--acc);border-radius:18px 18px 0 0;padding:14px 16px 16px}
+#sheet{position:fixed;left:0;right:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom));z-index:35;max-height:78vh;max-height:78dvh;overflow-y:auto;background:var(--bg);border-top:2px solid var(--acc);border-radius:18px 18px 0 0;padding:14px 16px 16px}
 #sheet .hd{display:flex;gap:12px}
 #sheet .hd img{width:118px;border-radius:4.5%/3.3%;flex:none}
 #sheet h2{margin:0;font-size:20px;line-height:1.2}
@@ -171,7 +178,7 @@ main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
 
 <style>
 #menu{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:grid;align-items:start;justify-items:end;padding:calc(64px + env(safe-area-inset-top)) 12px 12px}
-#menu .box{width:min(360px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:8px}
+#menu .box{max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;width:min(360px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:8px}
 #menu p{margin:0 0 4px;color:var(--mut);font-size:14px}
 #toast{min-width:min(340px,92vw);position:fixed;left:50%;transform:translateX(-50%);top:calc(74px + env(safe-area-inset-top));z-index:60;display:flex;gap:12px;align-items:center;max-width:92vw;padding:10px 10px 10px 16px;border-radius:14px;background:#f1ece0;color:#14110f;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.4)}
 #toast span{flex:1}#toast button{flex:none;min-height:40px;padding:0 12px;border-radius:10px;background:#14110f;color:#f1ece0;font-weight:700}
@@ -185,7 +192,7 @@ main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
     <button class="btn" id="mExport">Export spreadsheet (CSV)</button>
     <input type="file" id="mFile" accept=".json,application/json,.csv,text/csv" hidden>
     <p id="mSafe"></p>
-    <p style="margin-top:6px">Your collection is saved in Chrome on this phone, with an automatic backup copy that updates can't erase. A backup file saved to Google Drive also protects you if Chrome's data is cleared or you change phones. Card data and prices come from Scryfall (TCGplayer market price, updated daily).</p>
+    <p style="margin-top:6px">Your collection is saved in this browser on this device, with an automatic backup copy that updates can't erase. A backup file saved to Google Drive or iCloud Drive also protects you if the browser's data is cleared or you change phones. Card data and prices come from Scryfall (TCGplayer market price, updated daily).</p>
     <button class="btn" id="mClose">Close</button>
   </div>
 </div>
@@ -199,7 +206,7 @@ main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
 <script>
 {
 const $=s=>document.querySelector(s);
-const VERSION='1.6 · Dec 18';$('#ver').textContent='v'+VERSION.split(' ')[0];
+const VERSION='1.7 · Dec 18';$('#ver').textContent='v'+VERSION.split(' ')[0];
 {const h=$('header'),set=()=>document.documentElement.style.setProperty('--hh',Math.floor(h.getBoundingClientRect().height)+'px');set();try{new ResizeObserver(set).observe(h)}catch(e){addEventListener('resize',set)}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -343,7 +350,7 @@ function view(){
       (it.finish!=='nonfoil'?`<span class="fl">${esc(it.finish)}</span>`:'')+(picking?'<span class="tick"></span>':'')+`</button>`}).join('')
     ||`<div class="empty">${items.length?'No cards match these filters.':'No cards yet. Tap Scan to add your first card.'}</div>`;
   let total=0,count=0;for(const it of items){count+=it.qty;total+=(priceOf(it.card,it.finish)||0)*it.qty}
-  $('#tot').innerHTML=`<b>${money(total)}</b><small>${count.toLocaleString()} card${count===1?'':'s'} · ${items.length.toLocaleString()} unique</small>`;
+  $('#tot').innerHTML=`<b>${money(total)}</b><small>${count.toLocaleString()} card${count===1?'':'s'}<span class="uq"> · ${items.length.toLocaleString()} unique</span></small>`;
   const sets=new Map();items.forEach(it=>sets.set(it.card.set,it.card.setName));
   $('#fSet').innerHTML='<option value="">All sets</option>'+[...sets].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,v])=>`<option value="${esc(k)}"${k===F.set?' selected':''}>${esc(v)}</option>`).join('');
   $('#selCount').textContent=`${picked.size} selected`;
@@ -425,18 +432,20 @@ async function refreshPrices(force){
   finally{refreshing=false;menuInfo()}}
 
 /* ---------- menu, CSV ---------- */
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const STANDALONE=!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
 const ago=t=>{if(!t)return 'never';const d=Math.floor((Date.now()-t)/864e5);return d<1?'today':d===1?'yesterday':d+' days ago'};
 async function menuInfo(){let last=0,bk=0;try{last=await idb.get('pricesAt')||0;bk=await idb.get('lastBackup')||0}catch(e){}
   $('#mInfo').textContent=`App version ${VERSION}. ${items.length} unique cards saved. Prices ${last?'updated '+new Date(last).toLocaleString():'not refreshed yet'}.`;
   let prot=false;try{prot=await navigator.storage?.persisted?.()}catch(e){}
-  $('#mSafe').innerHTML=`Last backup file: <b>${ago(bk)}</b>.<br>${prot?'✓ Chrome has marked this storage as protected from automatic clean-up.':'Chrome hasn\'t protected this storage yet. Add Card Vault to your home screen (Chrome menu ⋮ → Add to home screen) so Chrome keeps it.'}`}
+  $('#mSafe').innerHTML=`Last backup file: <b>${ago(bk)}</b>.<br>${IOS?(STANDALONE?'✓ Running from your Home Screen, so iPhone keeps your collection.':'<b>iPhone tip:</b> Safari deletes website data after 7 days without a visit. Tap Share → <b>Add to Home Screen</b> and open Card Vault from there to keep your collection safe.'):prot?'✓ Your browser has marked this storage as protected from automatic clean-up.':'Your browser hasn\'t protected this storage yet. Add Card Vault to your home screen (Chrome menu ⋮ → Add to home screen) so it keeps it.'}`}
 $('#mBackup').onclick=async()=>{
   const data=JSON.stringify({app:'card-vault',version:1,exported:new Date().toISOString(),count:items.length,items});
   const name=`card-vault-backup-${today()}.json`;const file=new File([data],name,{type:'application/json'});let ok=false;
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Card Vault backup'});ok=true}}
   catch(e){if(e.name==='AbortError')return}
   if(!ok){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);ok=true}
-  await idb.set('lastBackup',Date.now()).catch(()=>{});toast('Backup saved. Keep it somewhere safe, like Google Drive.');menuInfo()};
+  await idb.set('lastBackup',Date.now()).catch(()=>{});toast(IOS?'Backup saved. Keep it somewhere safe, like iCloud Drive.':'Backup saved. Keep it somewhere safe, like Google Drive.');menuInfo()};
 async function restoreJSON(text){const b=JSON.parse(text);const list=Array.isArray(b)?b:b.items;
   if(!Array.isArray(list))throw new Error('not a backup');let n=0;const changed=[];
   for(const x of list){if(!x||!x.card||!x.card.id)continue;const key=x.key||`${x.card.id}|${x.finish}|${x.cond}`;
@@ -642,9 +651,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)sto
   if(broken){view();route();return}/* don't overwrite backups while storage is failing */
   ready=true;if(items.length){persistOnce();snapNow()}
   view();route();refreshPrices(false);
+  if(IOS&&!STANDALONE&&items.length&&Date.now()-(+localStorage.getItem('cv-ios')||0)>3*864e5){localStorage.setItem('cv-ios',Date.now());
+    setTimeout(()=>toast('iPhone: tap Share → Add to Home Screen so Safari can\'t clear your collection.'),1500);return}
   try{const bk=await idb.get('lastBackup')||0,nag=+localStorage.getItem('cv-nag')||0;
     if(items.length>=10&&Date.now()-bk>14*864e5&&Date.now()-nag>7*864e5){localStorage.setItem('cv-nag',Date.now());
-      setTimeout(()=>toast(bk?`Last backup file was ${ago(bk)}. Save a new one from the ⋮ menu.`:'Tip: save a backup file from the ⋮ menu to Google Drive.'),2500)}}catch(e){}})();
+      setTimeout(()=>toast(bk?`Last backup file was ${ago(bk)}. Save a new one from the ⋮ menu.`:(IOS?'Tip: save a backup file from the ⋮ menu to iCloud Drive.':'Tip: save a backup file from the ⋮ menu to Google Drive.')),2500)}}catch(e){}})();
 }
 </script>
 </body>
