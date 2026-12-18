@@ -260,7 +260,7 @@ function lev(a,b,max){const m=a.length,n=b.length;if(Math.abs(m-n)>max)return ma
     for(let j=1;j<=n;j++){const v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(ca===b.charCodeAt(j-1)?0:1));c[j]=v;if(v<best)best=v}
     if(best>max)return max+1;const t=p;p=c;c=t}
   return p[n]}
-function matchName(text,k=3){
+function matchName(text,k=3){const T=norm(text),w=T.split(' ');while(w.length>1&&w[0].length<=2)w.shift();while(w.length>1&&w[w.length-1].length<=2)w.pop();const T2=w.join(' ');if(T2!==T){const m=new Map();for(const x of [...matchName1(T,k),...matchName1(T2,k)])if(!m.has(x.full)||m.get(x.full)<x.score)m.set(x.full,x.score);return [...m].map(([full,score])=>({full,score})).sort((p,q)=>q.score-p.score).slice(0,k)}return matchName1(T,k)} function matchName1(text,k=3){
   const t=norm(text);if(t.replace(/ /g,'').length<4||!NAMES)return[];
   const max=Math.max(1,Math.floor(t.length*.25));const best=new Map();
   for(const e of NAMES){
