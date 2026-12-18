@@ -157,7 +157,7 @@ main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
   </div>
   <div id="camStart">
     <h2 style="margin:0">Scan cards</h2>
-    <p>Hold a card inside the frame. The app reads the name and set code at the bottom of the card. You don't need to take a photo.</p>
+    <p>Hold a card inside the frame. The app reads the name, or the set code at the bottom left when artwork covers the name. You don't need to take a photo.</p>
     <button class="btn pri" id="camGo">Start camera</button>
   </div>
 </section>
@@ -176,10 +176,12 @@ main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
   <div class="box">
     <p id="mInfo"></p>
     <button class="btn" id="mRefresh">Refresh prices now</button>
-    <button class="btn" id="mExport">Export collection (CSV)</button>
-    <button class="btn" id="mImport">Import CSV</button>
-    <input type="file" id="mFile" accept=".csv,text/csv" hidden>
-    <p style="margin-top:6px">Your collection is saved in Chrome on this phone. Export a CSV now and then as a backup. Card data and prices come from Scryfall (TCGplayer market price, updated daily).</p>
+    <button class="btn pri" id="mBackup">Save backup file</button>
+    <button class="btn" id="mImport">Restore from a backup or CSV</button>
+    <button class="btn" id="mExport">Export spreadsheet (CSV)</button>
+    <input type="file" id="mFile" accept=".json,application/json,.csv,text/csv" hidden>
+    <p id="mSafe"></p>
+    <p style="margin-top:6px">Your collection is saved in Chrome on this phone, with an automatic backup copy that updates can't erase. A backup file saved to Google Drive also protects you if Chrome's data is cleared or you change phones. Card data and prices come from Scryfall (TCGplayer market price, updated daily).</p>
     <button class="btn" id="mClose">Close</button>
   </div>
 </div>
@@ -198,23 +200,46 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const money=n=>n==null||isNaN(n)?'—':'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const API='https://api.scryfall.com';
 
-/* ---------- storage (IndexedDB) ---------- */
-const dbp=new Promise((res,rej)=>{let q;try{q=indexedDB.open('cardvault',1)}catch(e){return rej(e)}
-  q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('items',{keyPath:'key'});d.createObjectStore('kv')};
+/* ---------- storage (IndexedDB) ----------
+   DATA SAFETY RULES for future updates:
+   - Never delete or rename the 'cardvault' database or its 'items' / 'kv' stores.
+   - Upgrades may only ADD stores or fields; existing items must keep loading.
+   - Keep the app at the same address (sqd822.github.io/card-vault), because browser storage belongs to the address.
+   Every change is also copied to an automatic backup ('snap' in kv + a compact copy in localStorage),
+   and the boot code restores from those if the collection ever comes back empty. */
+const DBV=1;
+const dbp=new Promise((res,rej)=>{let q;try{q=indexedDB.open('cardvault',DBV)}catch(e){return rej(e)}
+  q.onupgradeneeded=()=>{const d=q.result;
+    if(!d.objectStoreNames.contains('items'))d.createObjectStore('items',{keyPath:'key'});
+    if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv')};
   q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
 function rq(store,mode,fn){return dbp.then(d=>new Promise((res,rej)=>{const t=d.transaction(store,mode);const r=fn(t.objectStore(store));
   t.oncomplete=()=>res(r&&typeof r==='object'&&'result' in r?r.result:undefined);t.onerror=t.onabort=()=>rej(t.error)}))}
 const idb={
   all:()=>rq('items','readonly',s=>s.getAll()),
-  put:v=>rq('items','readwrite',s=>s.put(v)),
-  putMany:vs=>rq('items','readwrite',s=>{vs.forEach(v=>s.put(v))}),
-  del:k=>rq('items','readwrite',s=>s.delete(k)),
-  delMany:ks=>rq('items','readwrite',s=>{ks.forEach(k=>s.delete(k))}),
+  put:v=>rq('items','readwrite',s=>s.put(v)).then(saved),
+  putMany:vs=>rq('items','readwrite',s=>{vs.forEach(v=>s.put(v))}).then(saved),
+  del:k=>rq('items','readwrite',s=>s.delete(k)).then(saved),
+  delMany:ks=>rq('items','readwrite',s=>{ks.forEach(k=>s.delete(k))}).then(saved),
   get:k=>rq('kv','readonly',s=>s.get(k)),
   set:(k,v)=>rq('kv','readwrite',s=>s.put(v,k))
 };
 let persisted=false;
 function persistOnce(){if(persisted)return;persisted=true;try{navigator.storage?.persist?.()}catch(e){}}
+/* automatic backup copies */
+let ready=false,snapT=0;
+function saved(r){if(ready){clearTimeout(snapT);snapT=setTimeout(snapNow,400)}return r}
+function snapNow(){if(!ready)return;clearTimeout(snapT);const t=Date.now();
+  try{localStorage.setItem('cv-mirror',JSON.stringify({v:1,t,items:items.map(i=>[i.card.id,i.finish,i.cond,i.qty,i.added,i.card.name])}));localStorage.setItem('cv-changed',t)}catch(e){}
+  idb.set('snap',{t,items}).catch(()=>{})}
+addEventListener('pagehide',()=>{if(snapT)snapNow()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&snapT)snapNow()});
+async function rehydrate(rows){/* rebuild full card data from the compact copy */
+  const out=[];for(let i=0;i<rows.length;i+=75){const chunk=rows.slice(i,i+75);
+    const r=await sf('/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:chunk.map(x=>({id:x[0]}))})});
+    const by=new Map((r&&r.data||[]).map(c=>[c.id,slim(c)]));
+    for(const [id,finish,cond,qty,added] of chunk){const card=by.get(id);if(card)out.push({key:`${id}|${finish}|${cond}`,card,finish,cond,qty,added})}}
+  return out}
 
 /* ---------- Scryfall ---------- */
 let lastReq=0;
@@ -393,8 +418,25 @@ async function refreshPrices(force){
   finally{refreshing=false;menuInfo()}}
 
 /* ---------- menu, CSV ---------- */
-async function menuInfo(){let last=0;try{last=await idb.get('pricesAt')||0}catch(e){}
-  $('#mInfo').textContent=`${items.length} unique cards saved. Prices ${last?'updated '+new Date(last).toLocaleString():'not refreshed yet'}.`}
+const ago=t=>{if(!t)return 'never';const d=Math.floor((Date.now()-t)/864e5);return d<1?'today':d===1?'yesterday':d+' days ago'};
+async function menuInfo(){let last=0,bk=0;try{last=await idb.get('pricesAt')||0;bk=await idb.get('lastBackup')||0}catch(e){}
+  $('#mInfo').textContent=`${items.length} unique cards saved. Prices ${last?'updated '+new Date(last).toLocaleString():'not refreshed yet'}.`;
+  let prot=false;try{prot=await navigator.storage?.persisted?.()}catch(e){}
+  $('#mSafe').innerHTML=`Last backup file: <b>${ago(bk)}</b>.<br>${prot?'✓ Chrome has marked this storage as protected from automatic clean-up.':'Chrome hasn\'t protected this storage yet. Add Card Vault to your home screen (Chrome menu ⋮ → Add to home screen) so Chrome keeps it.'}`}
+$('#mBackup').onclick=async()=>{
+  const data=JSON.stringify({app:'card-vault',version:1,exported:new Date().toISOString(),count:items.length,items});
+  const name=`card-vault-backup-${today()}.json`;const file=new File([data],name,{type:'application/json'});let ok=false;
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Card Vault backup'});ok=true}}
+  catch(e){if(e.name==='AbortError')return}
+  if(!ok){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);ok=true}
+  await idb.set('lastBackup',Date.now()).catch(()=>{});toast('Backup saved. Keep it somewhere safe, like Google Drive.');menuInfo()};
+async function restoreJSON(text){const b=JSON.parse(text);const list=Array.isArray(b)?b:b.items;
+  if(!Array.isArray(list))throw new Error('not a backup');let n=0;const changed=[];
+  for(const x of list){if(!x||!x.card||!x.card.id)continue;const key=x.key||`${x.card.id}|${x.finish}|${x.cond}`;
+    const cur=items.find(i=>i.key===key);
+    if(cur){if(x.qty>cur.qty){cur.qty=x.qty;changed.push(cur)}}else{const it={key,card:x.card,finish:x.finish||'nonfoil',cond:x.cond||'NM',qty:Math.max(1,x.qty|0),added:x.added||Date.now()};items.push(it);changed.push(it)}
+    n++}
+  if(changed.length)await idb.putMany(changed);view();return {n,added:changed.length}}
 $('#menuBtn').onclick=()=>{menuInfo();$('#menu').hidden=false};
 $('#mClose').onclick=()=>$('#menu').hidden=true;
 $('#menu').onclick=e=>{if(e.target.id==='menu')$('#menu').hidden=true};
@@ -415,7 +457,10 @@ function parseCSV(t){const rows=[];let r=[],f='',q=false;t=t.replace(/^\ufeff/,'
   if(f||r.length){r.push(f);rows.push(r)}return rows.filter(x=>x.some(v=>v.trim()))}
 $('#mImport').onclick=()=>$('#mFile').click();
 $('#mFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
-  try{const rows=parseCSV(await file.text());const h=rows.shift().map(x=>x.trim().toLowerCase());
+  const text=await file.text();
+  if(/^\s*[\[{]/.test(text)){try{const r=await restoreJSON(text);toast(`Backup restored: ${r.n} cards checked, ${r.added} added or updated`)}
+    catch(err){toast('That backup file could not be read.')}menuInfo();return}
+  try{const rows=parseCSV(text);const h=rows.shift().map(x=>x.trim().toLowerCase());
     const col=(...names)=>names.map(n=>h.indexOf(n)).find(i=>i>=0)??-1;
     const cId=col('scryfall id','scryfall_id'),cN=col('name','card name'),cS=col('set code','set_code','edition code'),cNum=col('collector number','collector_number','card number'),
       cF=col('finish','foil'),cC=col('condition'),cQ=col('quantity','qty','count');
@@ -472,12 +517,12 @@ $('#torch').onclick=async()=>{const tr=stream?.getVideoTracks()[0];if(!tr)return
 function guideRect(){const vr=srcEl.getBoundingClientRect(),gr=guide.getBoundingClientRect(),vw=srcW(),vh=srcH();
   const s=Math.max(vr.width/vw,vr.height/vh),ox=(vr.width-vw*s)/2,oy=(vr.height-vh*s)/2;
   return {x:(gr.left-vr.left-ox)/s,y:(gr.top-vr.top-oy)/s,w:gr.width/s,h:gr.height/s}}
-function crop(r,x0,y0,x1,y1){
+function crop(r,x0,y0,x1,y1,flip){
   const sx=r.x+r.w*x0,sy=r.y+r.h*y0,sw=r.w*(x1-x0),sh=r.h*(y1-y0);const sc=Math.min(3,1400/sw);
   const c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*sc));c.height=Math.max(1,Math.round(sh*sc));
   const g=c.getContext('2d',{willReadFrequently:true});g.filter='grayscale(1) contrast(1.5)';g.drawImage(srcEl,sx,sy,sw,sh,0,0,c.width,c.height);
   const d=g.getImageData(0,0,c.width,c.height),px=d.data;let sum=0,n=0;for(let i=0;i<px.length;i+=32){sum+=px[i];n++}
-  if(sum/n<115){for(let i=0;i<px.length;i+=4)px[i]=px[i+1]=px[i+2]=255-px[i];g.putImageData(d,0,0)}
+  if((sum/n<115)!==!!flip){for(let i=0;i<px.length;i+=4)px[i]=px[i+1]=px[i+2]=255-px[i];g.putImageData(d,0,0)}
   return c}
 function linesOf(d){if(d.lines&&d.lines.length)return d.lines.map(l=>({t:l.text.trim(),c:l.confidence}));
   const out=[];for(const b of d.blocks||[])for(const p of b.paragraphs||[])for(const l of p.lines||[])out.push({t:l.text.trim(),c:l.confidence});return out}
@@ -490,25 +535,37 @@ function cardPresent(r){/* sample thin bands just inside the left and right edge
   let best=99;for(const off of [.01,.03,.055,.08]){const L=strip(r,off,off+.018),R=strip(r,1-off-.018,1-off);best=Math.min(best,Math.max(L.sd,R.sd))}
   return best<24}
 window.__cv.cardPresent=()=>cardPresent(guideRect());
+const artCache=new Map(),ART_OK=.6;
+async function artScore(p,r){if(!p||!p.img)return 0;let ps=artCache.get(p.id);
+  if(!ps){try{const im=await loadImg(p.img+(p.img.includes('?')?'&':'?')+'cv');ps=sigOf(im,im.naturalWidth,im.naturalHeight)}catch(e){return 0}artCache.set(p.id,ps)}
+  return dot(sigOf(srcEl,r.w,r.h,r.x,r.y),ps)}
+async function readLines(r,x0,y0,x1,y1,flip,psm){await ocr.setParameters({tessedit_pageseg_mode:psm});
+  const d=(await ocr.recognize(crop(r,x0,y0,x1,y1,flip),{},{text:true,blocks:true})).data;return {lines:linesOf(d).filter(l=>titleLike(l.t,l.c)),raw:d.text}}
 async function scanOnce(){
   const r=guideRect();
-  if(!cardPresent(r)){streak={name:'',n:0};say('No card in the frame yet');return}
+  /* 1. set code + collector number at the bottom (also works when the name is hidden by artwork) */
   await ocr.setParameters({tessedit_pageseg_mode:'6'});
-  const ra=(await ocr.recognize(crop(r,.03,.02,.8,.17),{},{text:true,blocks:true})).data;
-  const lines=linesOf(ra).filter(l=>titleLike(l.t,l.c));
-  if(!lines.length){streak={name:'',n:0};say(TEST.has('test')?'Raw: '+ra.text.replace(/\s+/g,' ').slice(0,60):'Hold the card steady and flat…');return}
-  let cands=[],a=lines[0].t;for(const l of lines){const m=matchName(l.t);if(m[0]&&(!cands[0]||m[0].score>cands[0].score)){cands=m;a=l.t}}
-  const b=(await ocr.recognize(crop(r,.03,.86,.6,.99))).data.text.trim();
-  const pb=parseBottom(b);
-  let printing=null,name=null,conf=0;
-  if(pb.set&&pb.num)printing=await byNum(pb.set,pb.num);
-  if(printing&&cands.some(c=>c.full===printing.name&&c.score>=.6)){name=printing.name;conf=1}
+  let pb=parseBottom((await ocr.recognize(crop(r,.03,.86,.6,.99))).data.text);
+  if(!(pb.set&&pb.num)){const pb2=parseBottom((await ocr.recognize(crop(r,.03,.86,.6,.99,true))).data.text);if(pb2.set&&pb2.num)pb=pb2}
+  let printing=null;if(pb.set&&pb.num)printing=await byNum(pb.set,pb.num);
+  /* 2. is there a card at all? (plain border, or a set code that points to a real card) */
+  if(!cardPresent(r)&&!printing){streak={name:'',n:0};say('No card in the frame yet');return}
+  /* 3. the name: normal read, then harder reads for names printed over artwork */
+  let {lines,raw}=await readLines(r,.03,.02,.8,.17,false,'6');
+  if(!lines.length)({lines}=await readLines(r,.03,.02,.8,.17,true,'6'));
+  if(!lines.length)({lines}=await readLines(r,.02,0,.98,.22,false,'11'));
+  let cands=[],a=lines[0]?lines[0].t:'';for(const l of lines){const m=matchName(l.t);if(m[0]&&(!cands[0]||m[0].score>cands[0].score)){cands=m;a=l.t}}
+  let name=null,conf=0,art=null;
+  if(printing&&cands.some(c=>c.full===printing.name&&c.score>=.5)){name=printing.name;conf=1}
   else if(cands[0]&&cands[0].score>=.86&&(!cands[1]||cands[0].score-cands[1].score>=.05)){name=cands[0].full;conf=cands[0].score;printing=printing&&printing.name===name?printing:null}
-  if(!name){streak={name:'',n:0};say(TEST.has('test')?'DBG '+JSON.stringify({a,c:cands.map(c=>c.full+' '+c.score.toFixed(2)),pb,p:printing&&printing.name}):a?`Reading… "${a.slice(0,40)}"`:'Line the card up inside the frame');return}
+  else if(printing){art=await artScore(printing,r);if(art>=ART_OK){name=printing.name;conf=.97}}
+  if(!name){streak={name:'',n:0};
+    say(TEST.has('test')?'DBG '+JSON.stringify({a,c:cands.map(c=>c.full+' '+c.score.toFixed(2)),pb,p:printing&&printing.name,art:art&&+art.toFixed(2),raw:raw.replace(/\s+/g,' ').slice(0,30)})
+      :a?`Reading… "${a.slice(0,40)}"`:'Can\'t read the name. Keep the set code (bottom left) inside its box too');return}
   if(cool.name===name&&Date.now()-cool.t<3500){say(`Added ${name}. Next card`);return}
   streak=streak.name===name?{name,n:streak.n+1}:{name,n:1};
   say(`Found ${name}…`);
-  if(streak.n>=(conf>=1?1:3)){locked=true;streak={name:'',n:0};try{navigator.vibrate?.(40)}catch(e){};await found(name,printing,conf)}}
+  if(streak.n>=(conf>=1?1:conf>=.95?2:3)){locked=true;streak={name:'',n:0};try{navigator.vibrate?.(40)}catch(e){};await found(name,printing,conf)}}
 
 /* ---------- confirm sheet ---------- */
 const sheet=$('#sheet');let S=null;
@@ -563,8 +620,23 @@ addEventListener('hashchange',route);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)stopCam()});
 
 /* ---------- boot ---------- */
-(async()=>{try{items=await idb.all()}catch(e){toast('Storage is unavailable in this browser mode.')}
-  view();route();refreshPrices(false)})();
+(async()=>{let broken=false;try{items=await idb.all()}catch(e){broken=true;items=[]}
+  if(!items.length){/* collection came back empty: look for an automatic backup */
+    let mirror=null;try{mirror=JSON.parse(localStorage.getItem('cv-mirror')||'null')}catch(e){}
+    let snap=null;try{snap=await idb.get('snap')}catch(e){}
+    if(snap&&snap.items&&snap.items.length){items=snap.items;try{await rq('items','readwrite',s=>{items.forEach(v=>s.put(v))})}catch(e){}
+      toast(`Restored ${items.length} cards from the automatic backup`)}
+    else if(mirror&&mirror.items&&mirror.items.length){view();route();toast(`Restoring ${mirror.items.length} cards from the automatic backup…`);
+      try{items=await rehydrate(mirror.items);try{await rq('items','readwrite',s=>{items.forEach(v=>s.put(v))})}catch(e){}
+        toast(`Restored ${items.length} cards from the automatic backup`)}
+      catch(e){items=[];toast('Found a backup, but need internet to restore it. Reopen the app when you\'re online.');view();return}}
+    else if(broken)toast('Storage is unavailable in this browser mode.')}
+  if(broken){view();route();return}/* don't overwrite backups while storage is failing */
+  ready=true;if(items.length){persistOnce();snapNow()}
+  view();route();refreshPrices(false);
+  try{const bk=await idb.get('lastBackup')||0,nag=+localStorage.getItem('cv-nag')||0;
+    if(items.length>=10&&Date.now()-bk>14*864e5&&Date.now()-nag>7*864e5){localStorage.setItem('cv-nag',Date.now());
+      setTimeout(()=>toast(bk?`Last backup file was ${ago(bk)}. Save a new one from the ⋮ menu.`:'Tip: save a backup file from the ⋮ menu to Google Drive.'),2500)}}catch(e){}})();
 }
 </script>
 </body>
