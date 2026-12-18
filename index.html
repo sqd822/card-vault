@@ -197,8 +197,8 @@ main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
 <script>
 {
 const $=s=>document.querySelector(s);
-const VERSION='1.4 · Dec 18';$('#ver').textContent='v'+VERSION.split(' ')[0];
-{const h=$('header'),set=()=>document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');set();try{new ResizeObserver(set).observe(h)}catch(e){addEventListener('resize',set)}}
+const VERSION='1.5 · Dec 18';$('#ver').textContent='v'+VERSION.split(' ')[0];
+{const h=$('header'),set=()=>document.documentElement.style.setProperty('--hh',Math.floor(h.getBoundingClientRect().height)+'px');set();try{new ResizeObserver(set).observe(h)}catch(e){addEventListener('resize',set)}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const money=n=>n==null||isNaN(n)?'—':'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
