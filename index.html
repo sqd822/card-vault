@@ -479,6 +479,8 @@ function crop(r,x0,y0,x1,y1){
   const d=g.getImageData(0,0,c.width,c.height),px=d.data;let sum=0,n=0;for(let i=0;i<px.length;i+=32){sum+=px[i];n++}
   if(sum/n<115){for(let i=0;i<px.length;i+=4)px[i]=px[i+1]=px[i+2]=255-px[i];g.putImageData(d,0,0)}
   return c}
+function linesOf(d){if(d.lines&&d.lines.length)return d.lines.map(l=>({t:l.text.trim(),c:l.confidence}));
+  const out=[];for(const b of d.blocks||[])for(const p of b.paragraphs||[])for(const l of p.lines||[])out.push({t:l.text.trim(),c:l.confidence});return out}
 function strip(r,x0,x1){const sx=r.x+r.w*x0,sw=Math.max(2,r.w*(x1-x0)),sy=r.y+r.h*.12,sh=r.h*.76;
   const c=document.createElement('canvas');c.width=8;c.height=64;const g=c.getContext('2d',{willReadFrequently:true});
   g.drawImage(srcEl,sx,sy,sw,sh,0,0,8,64);const d=g.getImageData(0,0,8,64).data;const v=[];
@@ -491,12 +493,13 @@ window.__cv.cardPresent=()=>cardPresent(guideRect());
 async function scanOnce(){
   const r=guideRect();
   if(!cardPresent(r)){streak={name:'',n:0};say('No card in the frame yet');return}
-  await ocr.setParameters({tessedit_pageseg_mode:'7'});
-  const ra=(await ocr.recognize(crop(r,.05,.035,.76,.105))).data;const a=ra.text.trim();
-  if(!titleLike(a,ra.confidence)){streak={name:'',n:0};say(a?'Hold the card steady and flat…':'Line the card up inside the frame');return}
   await ocr.setParameters({tessedit_pageseg_mode:'6'});
-  const b=(await ocr.recognize(crop(r,.035,.885,.52,.975))).data.text.trim();
-  const cands=matchName(a),pb=parseBottom(b);
+  const ra=(await ocr.recognize(crop(r,.03,.02,.8,.17),{},{text:true,blocks:true})).data;
+  const lines=linesOf(ra).filter(l=>titleLike(l.t,l.c));
+  if(!lines.length){streak={name:'',n:0};say(TEST.has('test')?'Raw: '+ra.text.replace(/\s+/g,' ').slice(0,60):'Hold the card steady and flat…');return}
+  let cands=[],a=lines[0].t;for(const l of lines){const m=matchName(l.t);if(m[0]&&(!cands[0]||m[0].score>cands[0].score)){cands=m;a=l.t}}
+  const b=(await ocr.recognize(crop(r,.03,.86,.6,.99))).data.text.trim();
+  const pb=parseBottom(b);
   let printing=null,name=null,conf=0;
   if(pb.set&&pb.num)printing=await byNum(pb.set,pb.num);
   if(printing&&cands.some(c=>c.full===printing.name&&c.score>=.6)){name=printing.name;conf=1}
