@@ -11,7 +11,8 @@
 :root{color-scheme:dark;--bg:#0e1f1a;--panel:#163029;--line:#25463d;--ink:#f1ece0;--mut:#a3b5ad;--acc:#ff7a45;--gold:#ffd27a;--bad:#ff6b6b;--nav:64px}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{min-height:100dvh}
+body{min-height:100dvh;padding-top:var(--hh,65px)}
+#ver{font-size:12px;font-weight:600;color:var(--mut);margin-left:6px;letter-spacing:0;white-space:nowrap}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
@@ -24,7 +25,7 @@ select,input[type=search],input[type=text]{min-height:44px;border-radius:12px;ba
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+header{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
 header h1{margin:0;font-size:22px;letter-spacing:.01em;flex:1}
 #tot{text-align:right;line-height:1.15}
 #tot b{display:block;color:var(--gold);font-size:20px}
@@ -39,14 +40,14 @@ main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
 </head>
 <body>
 <header>
-  <h1>Card Vault</h1>
+  <h1>Card Vault<span id="ver"></span></h1>
   <div id="tot"><b>$0.00</b><small>0 cards</small></div>
   <button id="menuBtn" aria-label="Menu">⋮</button>
 </header>
 
 <style>
 #coll{display:grid;grid-template-columns:minmax(0,1fr)}
-.ctrl{position:sticky;top:65px;z-index:10;background:var(--bg);padding:10px 16px 8px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+.ctrl{position:sticky;top:var(--hh,65px);z-index:10;background:var(--bg);padding:10px 16px 8px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
 .row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .row::-webkit-scrollbar{display:none}
 .row>*{flex:none}
@@ -86,7 +87,7 @@ main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
 .acts a{color:var(--acc);font-weight:700;min-height:44px;display:inline-flex;align-items:center;padding:0 6px}
 @media (min-width:720px){
   #coll{grid-template-columns:minmax(0,1fr) 380px}
-  #detail{position:sticky;top:65px;inset:auto;height:calc(100dvh - 65px - var(--nav));border-left:1px solid var(--line);z-index:5}
+  #detail{position:sticky;top:var(--hh,65px);inset:auto;height:calc(100dvh - var(--hh,65px) - var(--nav));border-left:1px solid var(--line);z-index:5}
   #detail .close{display:none}
   #grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 }
@@ -116,7 +117,7 @@ main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
 </section>
 
 <style>
-#scanView{position:relative;height:calc(100dvh - 65px - var(--nav) - env(safe-area-inset-bottom));overflow:hidden;background:#000}
+#scanView{position:relative;height:calc(100dvh - var(--hh,65px) - var(--nav) - env(safe-area-inset-bottom));overflow:hidden;background:#000}
 #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #guide{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);height:74%;max-width:86%;aspect-ratio:63/88;border-radius:4.5%/3.3%;box-shadow:0 0 0 200vmax rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.85)}
 #guide::before,#guide::after{content:"";position:absolute;left:4%;border:2px dashed rgba(255,122,69,.9);border-radius:6px}
@@ -196,6 +197,8 @@ main{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
 <script>
 {
 const $=s=>document.querySelector(s);
+const VERSION='1.4 · Dec 18';$('#ver').textContent='v'+VERSION.split(' ')[0];
+{const h=$('header'),set=()=>document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');set();try{new ResizeObserver(set).observe(h)}catch(e){addEventListener('resize',set)}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const money=n=>n==null||isNaN(n)?'—':'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -422,7 +425,7 @@ async function refreshPrices(force){
 /* ---------- menu, CSV ---------- */
 const ago=t=>{if(!t)return 'never';const d=Math.floor((Date.now()-t)/864e5);return d<1?'today':d===1?'yesterday':d+' days ago'};
 async function menuInfo(){let last=0,bk=0;try{last=await idb.get('pricesAt')||0;bk=await idb.get('lastBackup')||0}catch(e){}
-  $('#mInfo').textContent=`${items.length} unique cards saved. Prices ${last?'updated '+new Date(last).toLocaleString():'not refreshed yet'}.`;
+  $('#mInfo').textContent=`App version ${VERSION}. ${items.length} unique cards saved. Prices ${last?'updated '+new Date(last).toLocaleString():'not refreshed yet'}.`;
   let prot=false;try{prot=await navigator.storage?.persisted?.()}catch(e){}
   $('#mSafe').innerHTML=`Last backup file: <b>${ago(bk)}</b>.<br>${prot?'✓ Chrome has marked this storage as protected from automatic clean-up.':'Chrome hasn\'t protected this storage yet. Add Card Vault to your home screen (Chrome menu ⋮ → Add to home screen) so Chrome keeps it.'}`}
 $('#mBackup').onclick=async()=>{
