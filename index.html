@@ -504,7 +504,7 @@ async function scanOnce(){
   if(pb.set&&pb.num)printing=await byNum(pb.set,pb.num);
   if(printing&&cands.some(c=>c.full===printing.name&&c.score>=.6)){name=printing.name;conf=1}
   else if(cands[0]&&cands[0].score>=.86&&(!cands[1]||cands[0].score-cands[1].score>=.05)){name=cands[0].full;conf=cands[0].score;printing=printing&&printing.name===name?printing:null}
-  if(!name){streak={name:'',n:0};say(a?`Reading… "${a.slice(0,40)}"`:'Line the card up inside the frame');return}
+  if(!name){streak={name:'',n:0};say(TEST.has('test')?'DBG '+JSON.stringify({a,c:cands.map(c=>c.full+' '+c.score.toFixed(2)),pb,p:printing&&printing.name}):a?`Reading… "${a.slice(0,40)}"`:'Line the card up inside the frame');return}
   if(cool.name===name&&Date.now()-cool.t<3500){say(`Added ${name}. Next card`);return}
   streak=streak.name===name?{name,n:streak.n+1}:{name,n:1};
   say(`Found ${name}…`);
