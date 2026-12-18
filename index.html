@@ -512,7 +512,7 @@ async function scanOnce(){
 
 /* ---------- confirm sheet ---------- */
 const sheet=$('#sheet');let S=null;
-async function found(name,printing,conf){
+const ART=[.12,.15,.88,.52];function sig(src,sx,sy,sw,sh){const c=document.createElement('canvas');c.width=24;c.height=16;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(src,sx,sy,sw,sh,0,0,24,16);const d=g.getImageData(0,0,24,16).data,v=new Float32Array(24*16*3);let m=0;for(let i=0,j=0;i<d.length;i+=4){v[j++]=d[i];v[j++]=d[i+1];v[j++]=d[i+2]}for(const x of v)m+=x;m/=v.length;let q=0;for(let i=0;i<v.length;i++){v[i]-=m;q+=v[i]*v[i]}q=Math.sqrt(q)||1;for(let i=0;i<v.length;i++)v[i]/=q;return v}const sigOf=(src,w,h,x=0,y=0)=>sig(src,x+w*ART[0],y+h*ART[1],w*(ART[2]-ART[0]),h*(ART[3]-ART[1]));const dot=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};async function rankPrints(fs,prints){const list=prints.filter(p=>p.img).slice(0,90),sc=new Map();let i=0;await Promise.all(Array.from({length:6},async()=>{while(i<list.length){const p=list[i++];try{const im=await loadImg(p.img+(p.img.includes('?')?'&':'?')+'cv');sc.set(p.id,dot(fs,sigOf(im,im.naturalWidth,im.naturalHeight)))}catch(e){}}}));return sc}async function found(name,printing,conf){let fs=null;if(!printing){try{const r=guideRect();fs=sigOf(srcEl,r.w,r.h,r.x,r.y)}catch(e){}}
   let prints=[];try{prints=await printsOf(name)}catch(e){}
   if(!prints.length&&printing)prints=[printing];
   if(!prints.length){toast(`Couldn't load printings for ${name}`);locked=false;return}
@@ -521,13 +521,13 @@ async function found(name,printing,conf){
   if($('#quick').checked&&printing&&conf>=1){
     const undo=await addCard(cur,finish,'NM',1);cool={name,t:Date.now()};
     toast(`Added ${name} (${cur.set.toUpperCase()} #${cur.cn}) · ${money(priceOf(cur,finish))}`,undo);locked=false;return}
-  S={name,prints,cur,finish,cond:'NM',qty:1};renderSheet();}
+  const st=S={name,prints,cur,finish,cond:'NM',qty:1,matching:!!(fs&&prints.length>1)};renderSheet();if(st.matching){const sc=await rankPrints(fs,prints);if(S!==st)return;st.matching=false;if(sc.size){st.ranked=true;st.prints=prints.slice().sort((a,b)=>(sc.get(b.id)??-2)-(sc.get(a.id)??-2));if(!st.touched){st.cur=st.prints[0];st.finish=st.cur.finishes.includes('nonfoil')?'nonfoil':st.cur.finishes[0]}}renderSheet()}}
 function renderSheet(){
   const {cur,prints}=S;const fins=cur.finishes;if(!fins.includes(S.finish))S.finish=fins[0];
   sheet.innerHTML=`<div class="hd"><img alt="${esc(cur.name)}" src="${esc(cur.img)}"><div>
       <h2>${esc(cur.name)}</h2><div class="meta">${esc(cur.setName)} · #${esc(cur.cn)}<br>${esc(cur.rarity)}</div>
       <div style="font-size:24px;font-weight:800;color:var(--gold)">${money(priceOf(cur,S.finish))}</div></div></div>
-    ${prints.length>1?`<div class="meta" style="margin:10px 0 0">Printing: pick the one that matches your card (${prints.length})</div>
+    ${prints.length>1?`<div class="meta" style="margin:10px 0 0">${S.matching?'Matching the artwork…':`Printing: ${S.ranked&&!S.touched?'best artwork match first. ':''}Tap another if it's wrong (${prints.length})`}</div>
     <div class="prints">${prints.map(p=>`<button data-id="${esc(p.id)}" class="${p.id===cur.id?'on':''}"><img loading="lazy" alt="" src="${esc(p.img)}">${esc(p.set.toUpperCase())} #${esc(p.cn)}<br>${money(priceOf(p,'nonfoil')??priceOf(p,p.finishes[0]))}</button>`).join('')}</div>`:''}
     <div class="sh-row"><div class="seg" id="sFin">${fins.map(f=>`<button data-f="${f}" class="${f===S.finish?'on':''}">${finishLabel(f)}</button>`).join('')}</div>
       <select id="sCond" aria-label="Condition">${['NM','LP','MP','HP','DMG'].map(c=>`<option${c===S.cond?' selected':''}>${c}</option>`).join('')}</select></div>
@@ -536,7 +536,7 @@ function renderSheet(){
   sheet.hidden=false;
   sheet.querySelector('.prints button.on')?.scrollIntoView({inline:'center',block:'nearest'});}
 sheet.addEventListener('click',async e=>{if(!S)return;const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.id){S.cur=S.prints.find(p=>p.id===b.dataset.id)||S.cur;renderSheet()}
+  if(b.dataset.id){S.cur=S.prints.find(p=>p.id===b.dataset.id)||S.cur;S.touched=true;renderSheet()}
   else if(b.dataset.f){S.finish=b.dataset.f;renderSheet()}
   else if(b.id==='sPlus'){S.qty++;renderSheet()}
   else if(b.id==='sMinus'){S.qty=Math.max(1,S.qty-1);renderSheet()}
